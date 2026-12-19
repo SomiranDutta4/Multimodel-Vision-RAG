@@ -1,0 +1,78 @@
+# Qdrant + the Vision RAG app (API and UI in one container).
+#
+#   docker compose up -d qdrant   # Qdrant only; run the app on the host (keeps MPS/CUDA)
+#   GEMINI_API_KEY=... API_KEY=... docker compose up   # full stack, then open :8000
+#   docker compose down           # stop; data persists in the qdrant_storage volume
+#
+# Running just Qdrant and the app on the host is the dev default (ColQwen2 keeps its
+# Apple MPS / NVIDIA GPU). The `app` service is the deployment shape: it serves the
+# built UI at / alongside the API, so http://localhost:8000 is the whole product. On a
+# GPU host, uncomment its `deploy.resources` block and install the NVIDIA container toolkit.
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.18.3   # pinned; wire-compatible with qdrant-client 1.18.x
+    ports:
+      - "6333:6333"                # REST + dashboard
+      - "6334:6334"                # gRPC
+    environment:
+      # ColQwen2 multivectors are large (~1.4 MB/page), so a multi-page upsert
+      # batch can exceed Qdrant's default 32 MB REST payload cap. Raise it well
+      # above any realistic batch. (UPSERT_BATCH_SIZE keeps batches modest too.)
+      - QDRANT__SERVICE__MAX_REQUEST_SIZE_MB=256
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      - qdrant
+    ports:
+      - "8000:8000"
+    environment:
+      # Reach Qdrant over the compose network (service name), not localhost.
+      - QDRANT_URL=http://qdrant:6333
+      # Passed through from your shell / .env - never hard-code secrets here.
+      - GEMINI_API_KEY=${GEMINI_API_KEY:?set GEMINI_API_KEY in your env or .env}
+      # Shared secret gating every endpoint but /health and /images. Optional (unlike
+      # GEMINI_API_KEY) so `docker compose up` still works for a local trial - but the
+      # server logs a warning at boot when it is empty, and anything reachable beyond
+      # localhost wants it set.
+      - API_KEY=${API_KEY:-}
+      - RATE_LIMIT_PER_MINUTE=${RATE_LIMIT_PER_MINUTE:-30}
+      - RATE_LIMIT_INGEST_PER_HOUR=${RATE_LIMIT_INGEST_PER_HOUR:-10}
+      - TRUST_PROXY_HEADERS=${TRUST_PROXY_HEADERS:-false}
+      # How long a request may wait for the one GPU-resident model before it is shed as
+      # 503 + Retry-After. An ingest yields the model between page batches, so a queued
+      # query normally waits about a page - this bound is for a wedged server.
+      - GPU_WAIT_TIMEOUT_S=${GPU_WAIT_TIMEOUT_S:-60}
+      # No CORS_ALLOW_ORIGINS: the image serves the UI itself, so the browser calls the
+      # API from its own origin. Set it only if you point a separate frontend at this.
+    volumes:
+      - hf_cache:/home/appuser/.cache/huggingface   # persist the ~2B model download
+      # **These two and qdrant_storage are ONE backup unit.** The page PNGs and the
+      # vectors are halves of one corpus: restoring either without the other leaves an
+      # index whose every hit is dropped for a missing image, and the failure is silent -
+      # /corpus still lists every document (it reads Qdrant payloads) while every query
+      # answers "not found". Without these volumes that happened on any `docker compose
+      # down`. The server reports it at boot and on /health (vector_store.index_health),
+      # and a plain re-ingest repairs it.
+      - page_images:/app/page_images                # rendered pages + answer-time crops
+      - pdfs:/app/pdfs                              # the uploaded source documents
+    restart: unless-stopped
+    # GPU passthrough: uncomment on a host with the NVIDIA container toolkit installed.
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+volumes:
+  # qdrant_storage + page_images + pdfs are the corpus. Back them up together; a restore
+  # that brings back one without the others is the failure described on the mounts above.
+  qdrant_storage:
+  page_images:
+  pdfs:
+  hf_cache:      # not corpus data - just a download cache, safe to drop and re-fetch

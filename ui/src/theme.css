@@ -1,0 +1,1737 @@
+/* Vision RAG UI — design tokens + structure, ported from the "2a" Claude Design mockup
+   (dark, ultra-blue three-column workspace). Tokens are CSS variables so a light theme
+   or a different accent is a one-block swap.
+
+   The three columns are the wide layout, not the only one: the breakpoints live in one
+   block at the foot of this file rather than beside each component, because what changes
+   below 1100px is the *shell* — which panes exist and where — and reading that as one
+   piece is what keeps the two narrow layouts coherent. */
+
+:root {
+  /* accent (ultra-blue) */
+  --acc: #2f6bff;
+  --acc-2: #2150b8;
+  --acc-text: #9db8ff;
+  --acc-bg: rgba(47, 107, 255, 0.15);
+  --acc-bd: rgba(47, 107, 255, 0.4);
+  --acc-glow: rgba(47, 107, 255, 0.5);
+  --on-acc: #0b0d16;
+
+  /* semantic */
+  --red: #ef4444;
+  --red-bg: rgba(239, 68, 68, 0.14);
+  --green: #6ee7b7;
+  /* Amber, not red: a half-persisted corpus degrades answers but the server is still
+     serving, and spending the error colour on it would flatten the difference. */
+  --amber: #fbbf24;
+  --amber-bg: rgba(251, 191, 36, 0.12);
+
+  /* surfaces (darkest -> lightest) */
+  --s-deep: #070811;
+  --s-rail: #080a11;
+  --s-base: #0b0d16;
+  --s-modal: #0e111a;
+  --s-head: #0f121b;
+  --s-panel2: #101219;
+  --s-panel: #14161f;
+  --s-btn: #171a21;
+  --s-chip: #1a1d29;
+  --s-mute: #2a2f3a;
+
+  /* text ramp */
+  --t-strong: #ffffff;
+  --t-ink: #e7e8ea;
+  --t-2: #c9ccd1;
+  --t-3: #9aa0b4;
+  --t-4: #7a7f92;
+  --t-5: #5a5f72;
+  --t-6: #4a4f62;
+
+  /* hairlines */
+  --ln-1: rgba(255, 255, 255, 0.05);
+  --ln-2: rgba(255, 255, 255, 0.07);
+  --ln-3: rgba(255, 255, 255, 0.08);
+  --ln-4: rgba(255, 255, 255, 0.1);
+
+  --scrim: rgba(4, 5, 10, 0.62);
+
+  --sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+
+  /* The narrow-screen app bar's height. A token, not a magic number, because the drawer
+     and its scrim are both inset by exactly it so the hamburger stays clickable while the
+     drawer is open - that is what lets the drawer need no close button of its own. */
+  --appbar-h: 48px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--s-base);
+  color: var(--t-ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--s-mute);
+  border-radius: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+@keyframes box-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mono {
+  font-family: var(--mono);
+}
+
+/* ---- app shell: three columns ---- */
+.app {
+  display: grid;
+  grid-template-areas: 'rail convo view';
+  grid-template-columns: 220px 1fr 1.15fr;
+  height: 100%;
+  overflow: hidden;
+}
+/* Placed by name, not by source order: the narrow layouts move panes between cells, and
+   implicit placement would silently reflow the moment a child is added to .app. Each
+   pane's `grid-area` sits in its own rule below. */
+
+/* ---- app bar: the narrow-screen chrome ---- */
+/*
+ * Exists only below 1100px, and lives here rather than inside .convo-head for one
+ * reason: at the single-column breakpoint the pane switcher has to outlive the pane it
+ * hides. A control nested in the conversation would disappear with it and strand the
+ * reader on the viewer.
+ */
+.appbar {
+  grid-area: bar;
+  display: none;   /* the wide layout has no app bar at all */
+  align-items: center;
+  gap: 10px;
+  height: var(--appbar-h);
+  padding: 0 12px;
+  border-bottom: 1px solid var(--ln-2);
+  background: var(--s-head);
+}
+.appbar-brand {
+  font: 600 12px var(--sans);
+  color: var(--t-2);
+}
+.icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: 1px solid var(--ln-3);
+  border-radius: 8px;
+  background: var(--s-btn);
+  color: var(--t-2);
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.icon-btn:hover {
+  color: var(--acc-text);
+  border-color: var(--acc-bd);
+  background: var(--acc-bg);
+}
+/* The Session|Page switcher. Hidden until the single-column breakpoint: between 820 and
+   1100px both panes are on screen at once and switching would be a no-op with a control. */
+.switch {
+  display: none;
+  margin-left: auto;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--ln-3);
+  border-radius: 9px;
+  background: var(--s-panel2);
+}
+.switch button {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--t-4);
+  font: 500 11px var(--mono);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+.switch button[aria-pressed='true'] {
+  background: var(--acc-bg);
+  color: var(--acc-text);
+}
+/* Dims the panes behind the open drawer. Rendered only while it is open, but kept
+   display:none by default so a drawer left open across a resize past 1100px cannot leave
+   a scrim over the wide layout - which is what lets the whole breakpoint be CSS-only,
+   with no JS media-query listener to keep in sync. */
+.rail-scrim {
+  display: none;
+  position: fixed;
+  inset: var(--appbar-h) 0 0 0;
+  background: var(--scrim);
+  z-index: 29;
+  animation: fade-in 0.2s ease;
+}
+
+/* ---- (1) corpus rail ---- */
+.rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  background: var(--s-rail);
+  border-right: 1px solid var(--ln-2);
+  min-height: 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 16px 14px;
+}
+.brand-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, var(--acc), var(--acc-2));
+  box-shadow: 0 0 18px var(--acc-glow);
+  flex: none;
+}
+.brand-name {
+  margin: 0;   /* it is an <h1>; the UA margin would push the mark off-centre */
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--t-strong);
+}
+.ingest-btn {
+  margin: 4px 12px 10px;
+  padding: 9px 12px;
+  border: 1px dashed var(--ln-4);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--t-3);
+  font: 500 12px var(--sans);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.ingest-btn:hover:not(:disabled) {
+  border-color: var(--acc-bd);
+  color: var(--acc-text);
+  background: var(--acc-bg);
+}
+.ingest-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.section-label {
+  padding: 8px 16px;
+  font: 600 10px var(--mono);
+  letter-spacing: 0.07em;
+  color: var(--t-5);
+  text-transform: uppercase;
+}
+.doc-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 8px;
+}
+.doc-skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 9px 8px;
+}
+/* Sized like a .doc row rather than a generic bar, so the list does not jump when the
+   real rows replace them. */
+.doc-skeleton {
+  height: 34px;
+  border-radius: 8px;
+}
+/* A failed /corpus. Red rather than the amber .rail-warn uses: that one is a degraded
+   corpus still being served, this one is no corpus at all. */
+.rail-error {
+  margin: 4px 8px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid var(--red);
+  border-radius: 8px;
+  background: var(--red-bg);
+}
+.rail-error-body {
+  font: 500 10px var(--mono);
+  line-height: 1.45;
+  color: var(--t-2);
+  overflow-wrap: anywhere;
+}
+.rail-retry {
+  padding: 5px 10px;
+  border: 1px solid var(--ln-4);
+  border-radius: 7px;
+  background: var(--s-btn);
+  color: var(--t-2);
+  font: 500 10px var(--mono);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.rail-retry:hover {
+  color: var(--acc-text);
+  border-color: var(--acc-bd);
+  background: var(--acc-bg);
+}
+.doc {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 8px;
+  border-radius: 8px;
+  cursor: default;
+}
+.doc:hover {
+  background: var(--ln-1);
+}
+.doc-main {
+  flex: 1;
+  min-width: 0;
+}
+/* The row opens the document, the ✕ removes it: two *sibling* buttons, never nested - a
+   button inside a button is invalid and the inner one stops taking clicks. The inline
+   remove-confirm is a sibling of this button for the same reason. */
+.doc-open {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.doc-open:disabled {
+  cursor: default;
+}
+.doc-open:focus-visible {
+  outline: 1px solid var(--acc-bd);
+  outline-offset: 3px;
+}
+.doc:hover .doc-name {
+  color: var(--t-strong);
+}
+/* Block boxes, because these are <span>s inside a <button> now (a <div> there is invalid)
+   and text-overflow needs a block box to overflow in. */
+.doc-name,
+.doc-sub {
+  display: block;
+}
+/* Remove affordance: revealed on hover/focus so the rail stays calm at rest, but
+   always reachable by keyboard. */
+.doc-remove {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--t-5);
+  font: 500 11px var(--mono);
+  line-height: 1;
+  padding: 3px 4px;
+  border-radius: 5px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s, background 0.15s;
+}
+.doc:hover .doc-remove,
+.doc-remove:focus-visible {
+  opacity: 1;
+}
+.doc-remove:hover,
+.doc-remove:focus-visible {
+  color: var(--red);
+  background: var(--ln-1);
+}
+.doc-confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font: 500 10px var(--mono);
+  color: var(--t-5);
+}
+.doc-confirm-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: 600 10px var(--mono);
+  color: var(--t-3);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.doc-confirm-btn:hover {
+  color: var(--t-ink);
+}
+.doc-confirm-btn.danger:hover {
+  color: var(--red);
+}
+.doc-status {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  margin-top: 3px;
+  flex: none;
+  background: var(--acc);
+}
+.doc-name {
+  font-size: 12.5px;
+  color: var(--t-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doc-sub {
+  font: 500 10px var(--mono);
+  color: var(--t-5);
+  margin-top: 2px;
+}
+/* The vectors-without-page-images warning, from /health's `corpus` field. Above the
+   foot rather than inside it: the Qdrant dot is steady-state status, this is an action
+   item ("re-run ingest") and has to be able to wrap onto several lines. */
+.rail-warn {
+  margin: 0 12px 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid var(--amber);
+  border-radius: 8px;
+  background: var(--amber-bg);
+}
+.rail-warn-title {
+  font: 600 11px var(--mono);
+  color: var(--amber);
+}
+.rail-warn-body {
+  font: 500 10px var(--mono);
+  line-height: 1.45;
+  color: var(--t-3);
+  overflow-wrap: anywhere;   /* filenames don't break at spaces */
+}
+.rail-foot {
+  border-top: 1px solid var(--ln-2);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 11px var(--mono);
+  color: var(--t-3);
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.dot.online {
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+.dot.offline {
+  background: var(--red);
+}
+
+/* ---- (2) conversation ---- */
+.convo {
+  grid-area: convo;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--s-base);
+  border-right: 1px solid var(--ln-2);
+}
+.convo-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 15px 22px;
+  border-bottom: 1px solid var(--ln-2);
+}
+.convo-title {
+  font-weight: 600;
+  color: var(--t-ink);
+}
+.convo-sub {
+  font: 500 11px var(--mono);
+  color: var(--t-5);
+}
+.messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.msg {
+  display: flex;
+  animation: fade-in 0.25s ease;
+}
+.msg.user {
+  justify-content: flex-end;
+}
+.bubble-user {
+  max-width: 78%;
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--acc);
+  color: var(--t-strong);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.bubble-answer {
+  max-width: 88%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--s-panel);
+  border: 1px solid var(--ln-2);
+}
+.answer-text {
+  font-size: 15.5px;
+  line-height: 1.62;
+  color: var(--t-ink);
+  white-space: pre-wrap;
+}
+.answer-text.muted {
+  color: var(--t-3);
+}
+.cite-chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--acc-bg);
+  border: 1px solid var(--acc-bd);
+  color: var(--acc-text);
+  font: 500 11px var(--mono);
+  cursor: pointer;
+}
+.cite-chip:hover {
+  background: rgba(47, 107, 255, 0.22);
+}
+.meta-line {
+  font: 500 10.5px var(--mono);
+  color: var(--t-5);
+}
+
+/* confidence chips: a deterministic retrieval-decisiveness % + the model's
+   self-reported answer confidence, shown side by side and honestly distinct. */
+.conf-row {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.conf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--s-chip);
+  border: 1px solid var(--ln-2);
+  color: var(--t-4);
+  font: 500 10px var(--mono);
+  white-space: nowrap;
+}
+.conf-chip b {
+  color: var(--t-2);
+  font-weight: 600;
+}
+.conf-chip.high {
+  color: var(--green);
+  border-color: rgba(110, 231, 183, 0.3);
+}
+.conf-chip.high b {
+  color: var(--green);
+}
+.conf-chip.low {
+  color: var(--red);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+.conf-chip.low b {
+  color: var(--red);
+}
+
+/* answer trace disclosure */
+.trace {
+  border-top: 1px solid var(--ln-2);
+  padding-top: 8px;
+}
+.trace-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--t-4);
+  font: 500 11px var(--mono);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.trace-toggle:hover {
+  color: var(--acc-text);
+}
+.trace-table {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 4px 14px;
+  font: 500 10.5px var(--mono);
+  color: var(--t-4);
+}
+.trace-node {
+  color: var(--t-2);
+}
+.trace-num {
+  text-align: right;
+  color: var(--t-4);
+}
+/* A property of the retrieval result rather than a stage, so it sits under the stage
+   table instead of in it. Deliberately quiet: the signal is weak (AUC 0.629). */
+.trace-note {
+  margin-top: 6px;
+  font: 500 10.5px var(--mono);
+  color: var(--t-4);
+}
+.trace-note b {
+  color: var(--t-2);
+  font-weight: 600;
+}
+.trace-link {
+  display: inline-block;
+  margin-top: 6px;
+  font: 500 10.5px var(--mono);
+  color: var(--acc-text);
+}
+
+/* ask box */
+.askbox {
+  border-top: 1px solid var(--ln-2);
+  padding: 14px 18px;
+}
+.askbox-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--ln-3);
+  border-radius: 12px;
+  background: var(--s-panel2);
+}
+.askbox-inner:focus-within {
+  border-color: var(--acc-bd);
+}
+.askbox input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--t-ink);
+  font: 400 14px var(--sans);
+}
+.askbox input::placeholder {
+  color: var(--t-5);
+}
+.askbox input:disabled {
+  cursor: not-allowed;
+}
+.ask-hint {
+  font: 500 10px var(--mono);
+  color: var(--t-6);
+}
+.ask-submit {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: none;
+  background: var(--acc);
+  color: var(--t-strong);
+  font-size: 15px;
+  cursor: pointer;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ask-submit:disabled {
+  background: var(--s-mute);
+  color: var(--t-5);
+  cursor: not-allowed;
+}
+
+/* ---- (3) document viewer ---- */
+.viewer {
+  grid-area: view;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--s-deep);
+}
+.viewer-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--ln-2);
+  font: 500 12px var(--mono);
+  color: var(--t-3);
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 26px;
+  background: radial-gradient(circle at 50% 38%, #0d0f18, var(--s-deep));
+  overflow: auto;
+}
+/* The frame is the rendered page, and that is a contract rather than a look:
+   `.box-overlay` is positioned in percentages of this box, so frame != page is a
+   confidently wrong visual citation.
+
+   `max-height: 100%` was here before and did the opposite of what it reads as. `.stage`
+   is `flex: 1` in a column that also holds the crop strip and the candidate rail, so the
+   more regions an answer found the less height the page got; and for a content-sized box
+   with `overflow: hidden`, a max-height does not resize anything - it clips. Measured on
+   the running app: a 412x533 page inside a 412x213 frame, 320px thrown away, with the
+   citation box drawn 23px tall where the model's own box was 16% of the page. Four
+   regions took it down to a ~20px band.
+
+   What makes the max constraints work now is the aspect-ratio Viewer sets inline from the
+   image's natural size (`lib.pageFrameStyle`, the same rule .doc-page follows). With a
+   definite ratio the frame *resizes* to fit both axes, and the image fills it at
+   100%/100% rather than being capped independently - the old `max-height: 62vh` on the
+   image was a second, unrelated cap that is exactly how the two disagreed.
+
+   No `aspect-ratio` in this rule on purpose: a static one here would be a portrait
+   assumption sitting in the declaration whose whole point is that pages are not all one
+   shape, and the inline value outranking it is what would make that a silent trap. */
+.page-frame {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+.page-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Opens the full-screen viewer at this page. Rendered as the LAST child of .page-frame so
+   it paints above .box-overlay's 9999px spotlight scrim - both are position:absolute with
+   z-index:auto, so paint order is DOM order; the z-index makes that explicit rather than
+   incidental. Revealed on hover/focus, the same idiom .doc-remove uses. */
+.page-expand {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ln-4);
+  border-radius: 7px;
+  background: rgba(7, 8, 17, 0.72);
+  color: var(--t-2);
+  font: 500 12px var(--mono);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+}
+.page-frame:hover .page-expand,
+.page-expand:focus-visible {
+  opacity: 1;
+}
+.page-expand:hover {
+  color: var(--acc-text);
+  border-color: var(--acc-bd);
+}
+/* The viewer's filename opens the document at the cited page. Kept as a single class
+   rather than nested under `.viewer-head`: a (0,2,0) descendant selector would outrank
+   .file-btn:hover's color on a tie, which is how the hover state gets silently lost. */
+.file-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--t-ink);
+  cursor: pointer;
+  border-radius: 4px;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: color 0.15s, text-decoration-color 0.15s;
+}
+.file-btn:hover {
+  color: var(--acc-text);
+  text-decoration-color: var(--acc-bd);
+}
+.file-btn:focus-visible {
+  outline: 1px solid var(--acc-bd);
+  outline-offset: 2px;
+}
+.box-overlay {
+  position: absolute;
+  border: 2px solid var(--acc);
+  border-radius: 6px;
+  box-shadow: 0 0 0 9999px rgba(7, 8, 17, 0.55), 0 0 26px var(--acc-glow);
+  animation: box-in 0.5s ease;
+  pointer-events: none;
+}
+/* With more than one region the single-box "spotlight" scrim can't compose (each box
+   would darken the others), so multi-region overlays keep just the outline + glow. */
+.box-overlay.multi {
+  box-shadow: 0 0 22px var(--acc-glow);
+}
+.coord-tag {
+  position: absolute;
+  transform: translateY(-100%);
+  margin-top: -4px;
+  font: 600 10px var(--mono);
+  background: var(--acc);
+  color: var(--on-acc);
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+/* ---- "why this page?" MaxSim heatmap ---- */
+.heat-controls {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.heat-toggle {
+  border: 1px solid var(--ln-4);
+  background: var(--s-btn);
+  color: var(--t-3);
+  font: 500 11px var(--mono);
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.heat-toggle:hover:not(:disabled) {
+  color: var(--acc-text);
+  border-color: var(--acc-bd);
+}
+.heat-toggle.on {
+  color: var(--acc-text);
+  border-color: var(--acc-bd);
+  background: var(--acc-bg);
+}
+.heat-toggle:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.heat-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--t-5);
+  font: 500 10px var(--mono);
+}
+.heat-legend .bar {
+  width: 54px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(30, 60, 220, 0.25), #00c8d2, #f0dc28, #e62828);
+}
+.heat-error {
+  color: var(--red);
+  font: 500 10px var(--mono);
+}
+.heat-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  border-radius: inherit;
+  /* bitmap is only n_x x n_y - let the browser smooth-upscale it into a gradient */
+  image-rendering: auto;
+  animation: box-in 0.4s ease;
+}
+
+.crop-block {
+  padding: 12px 16px 4px;
+  border-top: 1px solid var(--ln-2);
+}
+/* One scrolling row, like `.candidates` right below it - deliberately not `wrap`.
+   Wrapping made the crop strip's height a function of how many regions the answer found,
+   and every one of those pixels comes out of `.stage`, which is the flex:1 element above.
+   Four regions wrapped to two 180px rows and left the cited page 73px tall: a complete
+   page, correctly proportioned, and far too small to read. The page is the point and the
+   crops are the supporting detail, so the detail is what scrolls. */
+.crops-strip {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  overflow-x: auto;
+}
+.crop-frame {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--acc-bd);
+  background: var(--s-base);
+  max-height: 180px;
+  display: inline-block;
+}
+.crop-page {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  font: 600 9px var(--mono);
+  background: var(--scrim);
+  color: var(--t-2);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+.crop-frame img {
+  display: block;
+  max-height: 178px;
+  max-width: 100%;
+}
+.candidates {
+  display: flex;
+  gap: 10px;
+  padding: 10px 16px 16px;
+  overflow-x: auto;
+}
+/* A <button> in both rails - it opens the page it shows - so it carries the reset.
+   padding:0 matters most: UA button padding would shrink the 3/4 box. */
+.thumb {
+  width: 58px;
+  flex: none;
+  aspect-ratio: 3 / 4;
+  border-radius: 5px;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid var(--ln-3);
+  opacity: 0.6;
+  background: var(--s-panel);
+  display: block;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: opacity 0.15s, border-color 0.15s;
+}
+.thumb:hover {
+  opacity: 1;
+}
+.thumb:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+/* `kept` = kept by rerank (candidate rail); `on` = the page on screen (filmstrip). */
+.thumb.kept,
+.thumb.on {
+  border: 2px solid var(--acc);
+  opacity: 1;
+}
+/* Insets rather than width/height 100%: a <button> lays its children out in an anonymous
+   UA box, and percentage *heights* through it are engine-dependent. */
+.thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* No page image on disk - the same ▧ the empty viewer uses, never a broken-image icon. */
+.thumb-missing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--t-6);
+  font-size: 15px;
+}
+/* A page a citation landed on, so the filmstrip shows where the answer was read. */
+.thumb.cited::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--acc);
+  box-shadow: 0 0 6px var(--acc-glow);
+}
+.thumb-label {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  text-align: center;
+  padding: 2px 0;
+  background: rgba(7, 8, 17, 0.72);
+  font: 600 8px var(--mono);
+  color: var(--acc-text);
+}
+
+/* empty / loading placeholders */
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--t-5);
+  text-align: center;
+  padding: 30px;
+}
+.empty .glyph {
+  font-size: 30px;
+  opacity: 0.5;
+}
+.empty .sub {
+  font: 500 12px var(--mono);
+  max-width: 280px;
+  line-height: 1.5;
+}
+.skeleton {
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--s-panel) 25%, var(--s-panel2) 50%, var(--s-panel) 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+.caret {
+  display: inline-block;
+  width: 7px;
+  height: 15px;
+  vertical-align: text-bottom;
+  background: var(--acc);
+  margin-left: 2px;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+/* ---- modal ---- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+  animation: fade-in 0.2s ease;
+}
+.modal {
+  width: 460px;
+  max-width: 92vw;
+  background: var(--s-modal);
+  border: 1px solid var(--ln-3);
+  border-radius: 16px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  padding: 22px;
+}
+.modal h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: var(--t-strong);
+}
+.modal .hint {
+  font: 500 11px var(--mono);
+  color: var(--t-5);
+  margin-bottom: 16px;
+}
+.dropzone {
+  border: 1.5px dashed var(--ln-4);
+  border-radius: 12px;
+  padding: 30px 18px;
+  text-align: center;
+  color: var(--t-3);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.dropzone.drag {
+  border-color: var(--acc-bd);
+  background: var(--acc-bg);
+  color: var(--acc-text);
+}
+.dropzone .big {
+  font-size: 15px;
+  color: var(--t-ink);
+  margin-bottom: 4px;
+}
+/* API-key entry (ApiKeyModal). Monospace because a key is a token, not prose —
+   the same treatment the trace and hint text get. */
+.key-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border: 1px solid var(--ln-4);
+  border-radius: 12px;
+  background: var(--s-panel2);
+  color: var(--t-ink);
+  font: 500 13px var(--mono);
+  outline: none;
+  transition: border-color 0.15s;
+}
+.key-input:focus {
+  border-color: var(--acc-bd);
+}
+.key-input::placeholder {
+  color: var(--t-5);
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+.btn {
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--ln-3);
+  background: var(--s-btn);
+  color: var(--t-ink);
+  font: 500 12px var(--sans);
+  cursor: pointer;
+}
+.btn.primary {
+  background: var(--acc);
+  border-color: transparent;
+  color: var(--t-strong);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 4px;
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 4px;
+  color: var(--t-3);
+  font: 500 12px var(--mono);
+}
+.progress-wrap .progress {
+  padding: 0;
+}
+.progress-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--s-mute);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--acc);
+  border-radius: 3px;
+  transition: width 0.25s ease;
+}
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--ln-4);
+  border-top-color: var(--acc);
+  animation: spin 0.8s linear infinite;
+  flex: none;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.result-line {
+  color: var(--green);
+  font: 500 12px var(--mono);
+}
+.error-line {
+  color: var(--red);
+  font: 500 12px var(--mono);
+}
+
+/* ---- full-screen document viewer (DocumentModal) ----
+   Its own overlay rather than .modal: that is a fixed 460px form card and this is a
+   reading surface. Same z-index as .overlay (40) - what stacks the API-key prompt above
+   this one when a key expires mid-read is DOM order, per App.tsx. */
+.doc-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+  animation: fade-in 0.2s ease;
+}
+/* Viewport-relative rather than breakpointed - `min(1360px, 94vw)` already tracks the
+   viewport continuously, so the shell breakpoints at the foot of this file have nothing
+   to add here. Only .doc-head needs one, because a row of buttons cannot shrink. */
+.doc-shell {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  width: min(1360px, 94vw);
+  height: 94vh;
+  background: var(--s-deep);
+  border: 1px solid var(--ln-3);
+  border-radius: 16px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  outline: none; /* focused on open so the dialog is announced; the frame is the cue */
+}
+.doc-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ln-2);
+  background: var(--s-head);
+  font: 500 12px var(--mono);
+  color: var(--t-3);
+  min-width: 0;
+}
+.doc-head h2 {
+  margin: 0;
+  font: 500 12px var(--mono); /* a filename is machine text */
+  color: var(--t-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doc-count {
+  font: 500 11px var(--mono);
+  color: var(--t-5);
+  flex: none;
+}
+.doc-head-gap {
+  margin-left: auto;
+}
+.doc-btn {
+  flex: none;
+  border: 1px solid var(--ln-4);
+  background: var(--s-btn);
+  color: var(--t-3);
+  font: 500 11px var(--mono);
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.doc-btn:hover:not(:disabled) {
+  color: var(--acc-text);
+  border-color: var(--acc-bd);
+  background: var(--acc-bg);
+}
+.doc-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* The stage is the positioning context and clips; `.doc-scroll` inside it is what actually
+   scrolls. They are two elements rather than one because the prev/next arrows are absolutely
+   positioned against the stage, and an absolutely positioned child of a scroll container
+   scrolls with its content - so a single element would send the page arrows sliding off
+   screen the moment anyone zoomed in. */
+.doc-stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, #0d0f18, var(--s-deep));
+}
+/* `overflow: auto` because zoom is a re-render at a larger size, not a transform - so a
+   zoomed page really is a bigger box and panning it really is scrolling.
+
+   The page is centred by `margin: auto` on the child and by nothing on the container, and
+   that is a correctness fix rather than a preference. A flex item centred by the *container*
+   (`justify-content: center`, `align-items: center`) overflows symmetrically once it is
+   bigger than the container, and the half that lands before the start edge is unreachable -
+   `scrollLeft = 0` still shows the middle of the page and the left margin is simply gone.
+   Measured with justify-content still in place: a 320% page sat at offsetLeft -510.
+   An auto margin absorbs free space only while there is some, and resolves to zero once
+   there is not, which is exactly the behaviour that keeps every part of a zoomed page
+   reachable. The two must not be combined - with negative free space the autos collapse and
+   justify-content silently takes over again. */
+.doc-scroll {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  /* Reserve the scrollbar's space whether or not one is showing. Without it the client box
+     changes size the moment a page overflows, the ResizeObserver re-measures, "fit" is
+     recomputed against the narrower box, the page shrinks, the scrollbar goes away - and
+     the measurement that started it is back. A no-op on overlay-scrollbar platforms; on the
+     others it is what keeps the fit from chasing itself. */
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  padding: 20px 68px;
+}
+.doc-scroll > * {
+  margin: auto;
+}
+/* Only while zoomed: at fit scale the page never overflows, so a grab cursor would be
+   promising a pan that does nothing. */
+.doc-scroll.zoomed .doc-page {
+  cursor: grab;
+}
+.doc-scroll.zoomed .doc-page:active {
+  cursor: grabbing;
+}
+/* Not .page-frame: that caps the image at 62vh for the narrow third column, and here the
+   page gets the whole stage. .box-overlay drops in unchanged - it is percentage-based
+   inside any position:relative frame.
+
+   The wrapper carries the page's OWN aspect ratio, set inline from the image's natural
+   size (see DocumentModal), and that is load-bearing rather than decorative. `max-height:
+   100%` on the *image* silently does nothing: it resolves against this wrapper, whose own
+   height is content-based and therefore indefinite - so the image rendered at its full
+   1650px and `overflow: hidden` quietly cropped 1085px of every page away. Worse, the
+   citation overlay is positioned in percentages of this box, so a cropped box drew the
+   box in the wrong place - a wrong visual citation, which is the one thing this product
+   must never do. With a definite aspect ratio the wrapper sizes itself correctly against
+   the stage in either orientation and the image fills it exactly, so the two boxes are
+   always the same box. */
+/* No `aspect-ratio` here on purpose. The ratio is set inline, per page, from the image's
+   natural size - a static one in this rule would be a portrait assumption sitting in the
+   exact declaration whose whole point is that pages are not all one shape. It looks
+   harmless because the inline style outranks it, which is what makes it a trap: it reads
+   as though the inline one is redundant. Removing the inline ratio and trusting a static
+   `3 / 4` distorts every page that is not 3:4 and drags the citation overlay off with it
+   (e2e/document-viewer.spec.ts fails on exactly that). The pre-load frame needs no shape
+   from here either - it is `visibility: hidden` until the size is known. */
+.doc-page {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  animation: box-in 0.25s ease;
+}
+.doc-page img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* --- the real PDF ---
+   Same frame contract as the image one above, reached differently: `.doc-page.pdf` is
+   given an explicit pixel width and height by PdfPageView, computed as the page's own
+   point size times the current scale. So it is still exactly the rendered page rectangle,
+   which is still what makes .box-overlay's percentages mean anything. No aspect-ratio
+   here - a definite width AND height is strictly more definite than a ratio. */
+.doc-page.pdf {
+  flex: none; /* or the flex container would shrink a zoomed page back to fit */
+  background: #fff; /* the paper, visible for the moment before the canvas paints */
+  /* The `max-width/max-height: 100%` inherited from .doc-page has to go, and this is not
+     cosmetic. Those caps exist to fit an image of unknown size into the stage; here the
+     size is already computed to fit (or deliberately larger, because the reader zoomed).
+     Leaving them on clamps a zoomed page to the stage on whichever axis binds and *not*
+     the other, so the page is silently stretched - measured at 810x577 for a portrait page
+     that should have been 810x1049 - and the stage never overflows, so there is nothing to
+     pan. Both halves are invisible in a screenshot of a text page, which is why the e2e
+     zoom case asserts the aspect ratio and the overflow rather than just the width. */
+  max-width: none;
+  max-height: none;
+}
+.doc-page.pdf canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The text layer, transplanted from pdfjs-dist/web/pdf_viewer.css rather than imported.
+   That file is 163 KB - four times this whole bundle - and styles the entire pdf.js viewer
+   application: toolbars, sidebars, annotation editors, none of which exist here. These are
+   the rules the TextLayer's own output depends on.
+
+   The spans are transparent and sit exactly over their glyphs on the canvas, which is what
+   makes selection, copy and the browser's find land on the right words. `--scale-factor`
+   is set inline per page (see PdfPageView) and every size below is derived from it: that
+   is the coupling that makes zoom a re-render rather than a CSS transform. */
+/* The stable wrapper. The `.textLayer` inside it is replaced on every render, because
+   TextLayer.cancel() empties whatever container it was handed - see PdfPageView. */
+.text-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  z-index: 1;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  --min-font-size: 1;
+  --total-scale-factor: calc(var(--scale-factor) * 1);
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.textLayer .markedContent {
+  display: contents;
+}
+.textLayer ::selection {
+  background: rgba(99, 102, 241, 0.4);
+}
+/* Above the text layer, so a citation box is never covered by a transparent glyph span,
+   and click-through so selecting the cited text still works. */
+.doc-page.pdf .box-overlay {
+  z-index: 2;
+  pointer-events: none;
+}
+
+.doc-zoom {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.doc-zoom .zoom-reset {
+  min-width: 52px;
+  justify-content: center;
+}
+/* The "page image" tag shown when the source PDF is unavailable and the stored raster is
+   standing in for it. A statement of what you are looking at, not a warning. */
+.doc-note {
+  padding: 2px 7px;
+  border: 1px solid var(--ln-2);
+  border-radius: 999px;
+  color: var(--t-3);
+  font: 500 10px var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.doc-page-skeleton {
+  height: 100%;
+  aspect-ratio: 3 / 4;
+}
+.doc-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ln-3);
+  border-radius: 10px;
+  background: var(--s-btn);
+  color: var(--t-3);
+  font: 500 18px var(--mono);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s, opacity 0.15s;
+}
+.doc-nav:hover:not(:disabled) {
+  color: var(--acc-text);
+  border-color: var(--acc-bd);
+  background: var(--acc-bg);
+}
+.doc-nav:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+.doc-nav.prev {
+  left: 14px;
+}
+.doc-nav.next {
+  right: 14px;
+}
+.doc-strip {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px;
+  overflow-x: auto;
+  border-top: 1px solid var(--ln-2);
+  background: var(--s-rail);
+}
+/* The page PNGs are full-resolution (1241x1754, ~370 KB mean, as measured from paligemma.pdf)
+   and a long document has 59 of them (e.g., paligemma.pdf), so the strip skips rendering work
+   for thumbs that are scrolled out of view. The <img>s are loading="lazy" for the same reason -
+   see DocumentModal. */
+.doc-strip .thumb {
+  content-visibility: auto;
+  contain-intrinsic-size: 58px 77px;
+}
+
+/* toast */
+/* The always-mounted aria-live container (see App.tsx). `display: contents` so it adds a
+   node to the accessibility tree without adding a box to the layout - the toast inside
+   keeps positioning itself exactly as it did. */
+.toast-region {
+  display: contents;
+}
+.toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--s-panel);
+  border: 1px solid var(--ln-3);
+  border-radius: 10px;
+  padding: 10px 16px;
+  font: 500 12px var(--mono);
+  z-index: 50;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  animation: fade-in 0.25s ease;
+}
+.toast.ok {
+  color: var(--green);
+}
+.toast.err {
+  color: var(--red);
+}
+
+/* ============================================================================
+   Breakpoints
+   ============================================================================
+
+   Three layouts, and nothing is dropped at any of them - the corpus rail, the
+   conversation and the page viewer are all reachable at every width:
+
+     >= 1101px   rail | conversation | viewer, as designed. No app bar.
+     <= 1100px   the rail becomes an off-canvas drawer behind the app bar's hamburger;
+                 conversation and viewer keep two columns.
+     <=  820px   one column. A Session|Page switcher in the app bar chooses which pane
+                 is on screen, so the active one gets the full height - the alternative,
+                 stacking two internally-scrolling panes, gives each about half a
+                 viewport and makes both worse.
+
+   Both content panes stay MOUNTED at every width; only `display` changes. That is what
+   keeps the conversation's scroll position, the viewer's fetched heatmap and its sticky
+   `heatOn` choice alive across a switch. Unmounting the hidden pane would re-fetch the
+   heatmap on every toggle.
+
+   Chosen by content, not by device: 1100px is where the two content columns fall under
+   ~400px each, and 820px is where two of them stop fitting a readable page at all. */
+
+@media (max-width: 1100px) {
+  .app {
+    grid-template-areas:
+      'bar bar'
+      'convo view';
+    grid-template-columns: 1fr 1.15fr;
+    grid-template-rows: auto 1fr;
+  }
+  .appbar {
+    display: flex;
+  }
+  /* Out of flow entirely, so it needs no grid area here - a fixed-position grid item
+     does not participate in grid layout. Inset below the app bar rather than covering
+     it, which keeps the hamburger visible and its aria-expanded honest.
+     z-index 30 sits under the two overlays (40) on purpose: a document opened from the
+     drawer must stack above it, not behind. */
+  .rail {
+    position: fixed;
+    inset: var(--appbar-h) auto 0 0;
+    width: 268px;
+    z-index: 30;
+    border-right: 1px solid var(--ln-3);
+    transform: translateX(-100%);
+    /* `visibility`, not just the transform: a translated-away element is still in the
+       tab order and still in the accessibility tree, so without this a keyboard user
+       tabs from the hamburger straight into a drawer nobody can see. Transitioned so
+       the discrete flip to hidden waits for the slide out to finish. */
+    visibility: hidden;
+    transition: transform 0.22s ease, visibility 0.22s;
+  }
+  .rail.open {
+    transform: none;
+    visibility: visible;
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.55);
+  }
+  .rail-scrim {
+    display: block;
+  }
+}
+
+@media (max-width: 820px) {
+  .app {
+    grid-template-areas:
+      'bar'
+      'pane';
+    grid-template-columns: 1fr;
+  }
+  /* Both panes claim the same cell. They never collide, because the one that is not
+     selected is display:none and generates no box at all. */
+  .convo,
+  .viewer {
+    grid-area: pane;
+  }
+  .app.pane-session .viewer,
+  .app.pane-page .convo {
+    display: none;
+  }
+  .switch {
+    display: flex;
+  }
+  .convo-head,
+  .messages {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .stage {
+    padding: 14px;
+  }
+  /* The full-screen viewer's head is a row of buttons that cannot shrink; without this
+     the zoom group pushes the close button off the edge. */
+  .doc-head {
+    flex-wrap: wrap;
+  }
+}
+
+/* Off-screen until focused, then pinned over the top-left corner. `position: fixed` so
+   it never takes a cell in .app's grid, and a real offset rather than display:none -
+   a hidden element cannot be focused, which would defeat the whole point. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: -9999px;
+  z-index: 60;   /* above the toast (50), which is the highest thing it could land under */
+  padding: 9px 14px;
+  border: 1px solid var(--acc-bd);
+  border-radius: 9px;
+  background: var(--s-modal);
+  color: var(--acc-text);
+  font: 500 12px var(--sans);
+  text-decoration: none;
+}
+.skip-link:focus {
+  left: 8px;
+}
+
+/* A visible focus ring everywhere the keyboard can land. Several components already
+   define their own (.doc-open, .doc-remove, .thumb, .file-btn, .page-expand) and still
+   win on specificity; this is the floor for everything that does not - the app bar's
+   controls, the modal buttons, the trace toggle, the ingest dropzone.
+
+   Scoped to interactive elements rather than `:focus-visible` bare, because a universal
+   rule would also outline .doc-shell, which is focused on open purely so the dialog is
+   announced and deliberately shows no ring (its frame is the cue). */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+[tabindex='0']:focus-visible {
+  outline: 2px solid var(--acc-bd);
+  outline-offset: 2px;
+}
+
+/* Motion is decoration here - every animation in this file is an entrance or a pulse,
+   and none of them carries information - so honouring the preference costs nothing.
+   Not `animation: none`: a zero duration still fires animationend, which keeps any
+   listener that waits for one working. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
